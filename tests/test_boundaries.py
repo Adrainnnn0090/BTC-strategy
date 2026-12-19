@@ -77,5 +77,5 @@ def test_training_plan_rejects_broken_identity_and_clock(fault):
 @pytest.mark.parametrize('case',['UNKNOWN_CASE',[],None])
 def test_bad_replay_case_rejected_before_targets_or_features(case,monkeypatch):
  from btc_strategy import replay
- monkeypatch.setattr(replay,'verify_targets',lambda *a:(_ for _ in ()).throw(AssertionError('must reject before targets')))
+ monkeypatch.setattr(replay,'checked_inputs',lambda *a:(_ for _ in ()).throw(AssertionError('must reject before targets')))
  with pytest.raises(ValueError,match='cost case'):replay.run('LP35',case)

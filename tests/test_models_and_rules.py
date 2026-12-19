@@ -38,3 +38,25 @@ def test_manifest_cannot_route_wrong_year(monkeypatch):
 
 def test_real_model_reconstruction_parity():
  for family in models.FAMILIES:assert models.verify_family(family)['max_error']<=2e-12
+
+
+@pytest.mark.parametrize('field,message',[('targets','target'),('entry_permission','permission')])
+def test_checked_inputs_rejects_mismatch(monkeypatch,field,message):
+ from btc_strategy import strategies
+ monkeypatch.setattr(strategies,'compose',lambda *_: ([],[],[],[]))
+ monkeypatch.setattr(strategies,'read',lambda _: {'targets':[],'entry_permission':[],field:[True]})
+ with pytest.raises(AssertionError,match='LP35 '+message+' mismatch'):
+  strategies.checked_inputs('LP35')
+
+
+@pytest.mark.parametrize('use_models',[False,True])
+def test_batch_prepares_once_and_preserves_case_order(monkeypatch,use_models):
+ from btc_strategy import replay
+ calls=[]
+ monkeypatch.setattr(models,'rebuild_context',lambda name:'rebuilt')
+ monkeypatch.setattr(replay,'checked_inputs',lambda name,ctx=None:calls.append(ctx) or ctx)
+ monkeypatch.setattr(replay,'_run_account',lambda name,case,mode,inputs:(case,inputs))
+ cases=['DELAY','BASE']
+ results=list(replay.run_cases('LP35',cases,use_models))
+ assert calls==([None,'rebuilt'] if use_models else [None])
+ assert results==[replay.run('LP35',case,use_models) for case in cases]

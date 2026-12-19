@@ -13,8 +13,9 @@ def main():
  if a.targets:
   from .artifacts import catalog
   from .models import rebuild_context
-  from .strategies import compose
-  from .artifacts import read
+  from .strategies import checked_inputs
   for row in catalog():
-   n=row['id'];_,_,t,e=compose(n,rebuild_context(n));r=read('artifacts/targets/'+n+'.json.gz');assert t==r['targets']and e==r['entry_permission'];print(json.dumps(dict(strategy=n,actual_model_targets_exact=True)),flush=True)
+   n=row['id']
+   checked_inputs(n,rebuild_context(n))
+   print(json.dumps(dict(strategy=n,actual_model_targets_exact=True)),flush=True)
 if __name__=='__main__':main()
