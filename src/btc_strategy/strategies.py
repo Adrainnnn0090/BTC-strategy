@@ -48,8 +48,15 @@ def compose(name,ctx=None):
  return days,prices,t,e
 
 
+def checked_inputs(name,ctx=None):
+ inputs=compose(name,ctx)
+ expected=read('artifacts/targets/'+name+'.json.gz')
+ _,_,targets,entry=inputs
+ if targets!=expected['targets']:raise AssertionError(name+' target mismatch')
+ if entry!=expected['entry_permission']:raise AssertionError(name+' permission mismatch')
+ return inputs
+
+
 def verify_targets(name):
- days,prices,target,entry=compose(name);expected=read('artifacts/targets/'+name+'.json.gz')
- assert target==expected['targets'],name+' target mismatch'
- assert entry==expected['entry_permission'],name+' permission mismatch'
+ days,_,_,_=checked_inputs(name)
  return dict(id=name,positions=len(days),targets_exact=True,permissions_exact=True)

@@ -1,7 +1,7 @@
 """Independent repository replay; never writes frozen benchmark accounts."""
 import argparse,json,hashlib
 from .artifacts import catalog,read
-from .strategies import compose,verify_targets
+from .strategies import checked_inputs
 from .execution import run_account
 from .costs import CASES,BORROW
 from ._runtime.carry_audit import audit
@@ -9,13 +9,23 @@ from ._runtime.quote_exposure import measure
 
 
 def run(name,case,use_models=True):
- if not isinstance(case,str)or case not in CASES:raise ValueError('unregistered cost case')
- verify_targets(name)
+ return next(run_cases(name,(case,),use_models))
+
+
+def run_cases(name,cases,use_models=True):
+ cases=tuple(cases)
+ if not cases or any(not isinstance(case,str) or case not in CASES for case in cases):
+  raise ValueError('unregistered cost case')
+ inputs=checked_inputs(name)
  if use_models:
   from .models import rebuild_context
-  days,prices,targets,entry=compose(name,rebuild_context(name))
-  expected=read('artifacts/targets/'+name+'.json.gz');assert targets==expected['targets']and entry==expected['entry_permission']
- else:days,prices,targets,entry=compose(name)
+  inputs=checked_inputs(name,rebuild_context(name))
+ for case in cases:
+  yield _run_account(name,case,use_models,inputs)
+
+
+def _run_account(name,case,use_models,inputs):
+ days,prices,targets,entry=inputs
  a=run_account(days,prices,targets,case,{},end='2025-12-31',role='target_replay',entry_permission=entry,annual_settlement=False)
  original=read('artifacts/accounts/'+name+'/'+case+'.json.gz')
  if a!=original:raise AssertionError(name+'/'+case+' complete native account mismatch')
@@ -36,7 +46,8 @@ def main():
  if not a.all and not a.strategy:p.error('--strategy or --all required')
  names=[a.strategy]if a.strategy else[r['id']for r in catalog()]
  for name in names:
-  for case in([a.case]if a.case else CASES):print(json.dumps(run(name,case,not a.cached_forecasts),ensure_ascii=False),flush=True)
+  for result in run_cases(name,[a.case] if a.case else CASES,not a.cached_forecasts):
+   print(json.dumps(result,ensure_ascii=False),flush=True)
 
 
 if __name__=='__main__':main()
